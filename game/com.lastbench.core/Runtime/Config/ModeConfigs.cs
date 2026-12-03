@@ -25,8 +25,8 @@ namespace LastBench.Core.Config
     public sealed class TeacherIsComingConfig
     {
         public float TimeLimitSeconds = 150f;
-        public float CalmMinSeconds = 3f;
-        public float CalmMaxSeconds = 7f;
+        public float CalmMinSeconds = 2f;
+        public float CalmMaxSeconds = 4.5f;
         /// <summary>Audible + visual cue ("footsteps") before the teacher turns.</summary>
         public float WarningSeconds = 1.2f;
         public float WatchingSeconds = 2.5f;

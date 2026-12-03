@@ -32,7 +32,7 @@ players finish, 30 s after the first finisher, or at 150 s. Placement by finish 
 
 ### 2. Teacher Is Coming! (stealth / red-light)
 Sneak down the staff-room corridor, collect 3 homework pages, reach the exit. The teacher cycles
-Calm (3–7 s, seeded) → Warning (footsteps + screen cue, 1.2 s) → Watching (2.5 s). After a 0.35 s grace,
+Calm (2–4.5 s, seeded) → Warning (footsteps + screen cue, 1.2 s) → Watching (2.5 s). After a 0.35 s grace,
 anyone visible and moving faster than 0.75 m/s is caught and sent back to the start (pages kept). Lockers and
 desks are hide zones. Ends at 75 % finished, 30 s after first finisher, or 150 s.
 

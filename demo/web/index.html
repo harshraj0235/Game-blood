@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Last Bench Legends demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful school-yard party game, one tidy housing
+   IDEA: the game screen is a chalkboard; menus are notebook stickers pinned on it
+   PICTURE: the live 3D round fills the screen; menus float over the running scene
+   COLOUR: chalkboard green #24463d, notebook blue #2d5fa8, highlighter yellow #ffd23f, eraser pink #ff6f91
+   TYPE: Baloo 2 (Latin + Devanagari) 800 titles, 500 body. LAYOUT: full-bleed canvas, HUD in corners, centred card */
+:root{color-scheme:dark;--board:#24463d;--board2:#1a332c;--blue:#2d5fa8;--yel:#ffd23f;--pink:#ff6f91;--paper:#fffdf5;--ink:#1d2433;--chalk:#eef3ea}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--board2);color:var(--chalk);font:500 16px/1.45 "Baloo 2",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;touch-action:none}
+#game canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;z-index:2}
+#top{top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
+#mode{font-weight:800;font-size:clamp(18px,3vw,26px);line-height:1.05;text-shadow:0 2px 0 #0007}
+#timer{display:inline-block;margin-top:4px;background:#0006;border-radius:99px;padding:0 14px;font-weight:700;font-variant-numeric:tabular-nums}
+#status{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));background:var(--paper);color:var(--ink);border-radius:12px;padding:6px 12px;font-weight:700;box-shadow:0 3px 0 #0004;display:none}
+#rank{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));background:var(--yel);color:var(--ink);border-radius:12px;padding:6px 12px;font-weight:800;box-shadow:0 3px 0 #0004;display:none}
+#banner{top:76px;left:50%;transform:translateX(-50%);padding:6px 18px;border-radius:12px;font-weight:800;font-size:clamp(16px,2.6vw,22px);display:none;white-space:nowrap;box-shadow:0 3px 0 #0004}
+#toast{top:38%;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(30px,7vw,64px);line-height:1;text-shadow:0 4px 0 #0008;opacity:0;transition:opacity .2s;text-align:center;white-space:nowrap}
+#toast.on{opacity:1}
+#big{top:45%;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(64px,16vw,160px);color:var(--yel);text-shadow:0 6px 0 #0008;display:none}
+#mute{position:fixed;z-index:4;top:max(60px,calc(env(safe-area-inset-top) + 52px));left:max(12px,env(safe-area-inset-left));display:none;font-size:14px;padding:8px 12px;min-height:40px}
+.overlay{position:fixed;inset:0;z-index:5;display:none;padding:16px;background:#0f201bcc;overflow:auto}
+.overlay.on{display:flex}
+.card{margin:auto;background:var(--paper);color:var(--ink);border-radius:20px;padding:clamp(18px,3vw,30px);width:min(760px,100%);box-shadow:0 8px 0 #0005;position:relative}
+.card::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:22px;transform:translateX(-50%) rotate(-2deg);background:#ffd23fcc;border-radius:3px}
+h1{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;color:var(--blue);text-wrap:balance}
+h2{margin:0 0 6px;font-size:clamp(24px,4vw,32px);line-height:1.1;font-weight:800;color:var(--blue)}
+p{margin:6px 0 12px}
+.sub{color:#4a5468}
+.chars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0}
+.ch{border:3px solid #d9dce4;border-radius:14px;padding:8px 4px;text-align:center;cursor:pointer;background:#fff;font:inherit;color:inherit;min-height:44px}
+.ch.sel{border-color:var(--blue);background:#e9f0ff}
+.ch:focus-visible,.btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.ch svg{width:100%;max-width:64px;height:auto;display:block;margin:0 auto}
+.ch b{display:block;font-size:14px;line-height:1.1;margin-top:4px}
+.ch small{display:block;font-size:13px;color:#6a7385}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:800 18px/1 "Baloo 2",system-ui,sans-serif;border:0;border-radius:14px;padding:14px 22px;min-height:48px;cursor:pointer;background:var(--blue);color:#fff;box-shadow:0 4px 0 #1b3b6b}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1b3b6b}
+.btn.alt{background:#e7eaf1;color:var(--ink);box-shadow:0 4px 0 #b9bfcc}
+.btn.yel{background:var(--yel);color:var(--ink);box-shadow:0 4px 0 #c49d17}
+.keys{font-size:14px;color:#4a5468;margin-top:12px}
+kbd{background:#eef0f5;border:1px solid #cfd4de;border-bottom-width:3px;border-radius:6px;padding:0 6px;font:700 13px/1.6 system-ui}
+.note{font-size:13px;color:#6a7385;margin:12px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 12px}
+th,td{padding:4px 6px;text-align:left;border-bottom:1px solid #e3e6ed}
+th{font-size:13px;color:#6a7385;font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{background:#fff4c7;font-weight:800}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.pod{display:flex;gap:8px;align-items:flex-end;justify-content:center;margin:10px 0}
+.pod div{background:var(--blue);color:#fff;border-radius:10px 10px 0 0;width:min(150px,30%);text-align:center;padding:6px 4px;font-weight:800;line-height:1.1}
+.pod small{display:block;font-weight:500;font-size:13px}
+.rw{background:#eef6ff;border-radius:12px;padding:8px 12px;font-size:15px}
+#touch{position:fixed;inset:0;z-index:3;display:none;pointer-events:none}
+#stick{position:absolute;width:130px;height:130px;border-radius:50%;background:#ffffff22;border:3px solid #ffffff55;display:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffffffcc}
+.tb{position:absolute;pointer-events:auto;border:0;border-radius:50%;font:800 16px "Baloo 2",sans-serif;color:var(--ink);box-shadow:0 4px 0 #0005;touch-action:none}
+#bJump{width:92px;height:92px;right:max(22px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));background:var(--yel)}
+#bDive{width:68px;height:68px;right:max(128px,calc(env(safe-area-inset-right) + 106px));bottom:max(40px,env(safe-area-inset-bottom));background:var(--pink)}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--board2);text-align:center;padding:20px}
+@media(max-width:700px){#top{top:max(62px,calc(env(safe-area-inset-top) + 54px))}#banner{top:132px}#mute{top:auto;bottom:max(12px,env(safe-area-inset-bottom));width:auto}}
+@media(max-width:600px){.chars{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.ch b{font-size:12px}.ch small{display:none}.btn{width:100%}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="load"><div><h1 style="color:#ffd23f">Last Bench Legends</h1><p id="loadmsg">Loading the 3D engine…</p></div></div>
+<div id="game"></div>
+
+<div class="hud" id="top"><div id="mode"></div><div id="timer"></div></div>
+<div class="hud" id="status"></div>
+<div class="hud" id="rank"></div>
+<div class="hud" id="banner"></div>
+<div class="hud" id="toast"></div>
+<div class="hud" id="big"></div>
+<button class="btn alt" id="mute" type="button" aria-pressed="false">Sound on</button>
+
+<div id="touch"><div id="stick"><div id="knob"></div></div>
+  <button class="tb" id="bDive" type="button">Dive</button>
+  <button class="tb" id="bJump" type="button">Jump</button></div>
+
+<div class="overlay on" id="menu" role="dialog" aria-labelledby="t1"><div class="card">
+  <h1 id="t1">Last Bench Legends</h1>
+  <p class="sub">Escape the classroom, sneak past the teacher and survive the gym floor. Three rounds against 11 bots: most points wins.</p>
+  <div class="chars" id="chars"></div>
+  <div class="row"><button class="btn yel" id="play" type="button">Play</button><button class="btn alt" id="watch" type="button">Watch bots play</button></div>
+  <div class="keys">Keyboard: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move, <kbd>Space</kbd> jump, <kbd>Shift</kbd> dive. Phone: drag on the left to move, buttons on the right.</div>
+  <p class="note">Browser prototype of the game's server rules (same modes, bots and scoring as the C# core). Not the final Unity game: art, online play and accounts come later.</p>
+</div></div>
+
+<div class="overlay" id="results" role="dialog" aria-labelledby="t2"><div class="card" id="rescard"></div></div>
+
+<script>
+// Shown if the 3D module cannot load (offline, blocked CDN or no WebGL).
+setTimeout(function(){ if(!window.__lblReady){ var m=document.getElementById('loadmsg'); if(m) m.textContent='The 3D engine could not load. Check your connection and that WebGL is enabled, then reload.'; } }, 12000);
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+{
+const TICK = 30, DT = 1 / TICK;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const tow = (v, t, d) => v < t ? Math.min(v + d, t) : v > t ? Math.max(v - d, t) : v;
+const hd = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const box = (x0, y0, z0, x1, y1, z1) => ({ x0, y0, z0, x1, y1, z1, top: y1 });
+const inXZ = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
+const inBox = (b, x, y, z) => inXZ(b, x, z) && y >= b.y0 && y <= b.y1;
+const ctr = (b) => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2 });
+const zone = (cx, cy, cz, sx, sy, sz) => box(cx - sx / 2, cy - sy / 2, cz - sz / 2, cx + sx / 2, cy + sy / 2, cz + sz / 2);
+
+// ---- Shared tuning (mirrors MovementConfig / MatchConfig / mode configs in com.lastbench.core) ----
+const M = { run: 6.5, gAcc: 45, gDec: 55, air: 18, jump: 7.8, grav: -24, maxFall: -30, dive: 9.5, diveUp: 3.5, diveCd: 1.25, diveRec: 0.6, coyote: 0.1 };
+const POINTS = [12, 10, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1];
+const MODES = ['escape', 'teacher', 'survival'];
+const MODE_NAME = { escape: 'Escape the Classroom', teacher: 'Teacher Is Coming!', survival: 'Crazy Obstacle Race' };
+const CHARS = [
+  { id: 'tara', name: 'Topper Tara', shirt: 0x2d5fa8, hair: 0x2b1b12, skin: 0xc68a5e, tag: 'Always prepared' },
+  { id: 'bunty', name: 'Backbencher Bunty', shirt: 0xff6f91, hair: 0x3a2618, skin: 0xa86b45, tag: 'Never prepared' },
+  { id: 'mihir', name: 'Monitor Mihir', shirt: 0xffd23f, hair: 0x111111, skin: 0xd9a07a, tag: 'Rule follower' },
+  { id: 'simran', name: 'Sporty Simran', shirt: 0x2ec4a6, hair: 0x5a3a22, skin: 0xb87a55, tag: 'Fastest legs' },
+  { id: 'arjun', name: 'Artist Arjun', shirt: 0x8e5bd6, hair: 0x26170f, skin: 0x8f5a3a, tag: 'Paint everywhere' },
+];
+const BOT_NAMES = ['ChalkDust', 'NotebookNinja', 'TiffinThief', 'BellRinger', 'HallPassHero', 'DoodleKing', 'ProxyPro', 'CanteenChamp', 'MarginMaster', 'ExamEscaper', 'PencilPilot', 'RecessRocket', 'StaplerSam', 'ScaleSlinger'];
+const PROFILES = { easy: { react: 0.6, noise: 0.5, late: 0.25, miss: 0.5 }, normal: { react: 0.35, noise: 0.25, late: 0.1, miss: 0.25 }, hard: { react: 0.25, noise: 0.1, late: 0.03, miss: 0.08 } };
+
+// ---- Movement model (port of MovementModel.ApplyInput) ----
+function applyInput(s, i) {
+  if (s.dcd > 0) s.dcd--; if (s.rec > 0) s.rec--;
+  s.tsg = s.g ? 0 : s.tsg + 1;
+  const pj = (i.b & 1) && !(s.pb & 1), pd = (i.b & 2) && !(s.pb & 2);
+  s.pb = i.b;
+  if (s.dv && s.g) { s.dv = false; s.rec = Math.floor(M.diveRec * TICK); }
+  if (!s.dv && s.rec === 0) {
+    const has = i.mx * i.mx + i.mz * i.mz > 1e-4;
+    const a = s.g ? (has ? M.gAcc : M.gDec) : M.air;
+    s.vx = tow(s.vx, i.mx * M.run, a * DT); s.vz = tow(s.vz, i.mz * M.run, a * DT);
+  } else if (s.rec > 0 && s.g) { s.vx = tow(s.vx, 0, M.gDec * DT); s.vz = tow(s.vz, 0, M.gDec * DT); }
+  const coy = Math.floor(M.coyote * TICK);
+  let ev = 0;
+  if (pj && !s.dv && s.rec === 0 && (s.g || s.tsg <= coy) && s.vy <= 0.01) { s.vy = M.jump; s.g = false; s.tsg = coy + 1; ev = 1; }
+  else if (pd && !s.dv && s.dcd === 0 && s.rec === 0) {
+    let dx = i.mx, dz = i.mz, m = Math.hypot(dx, dz);
+    if (m < 0.1) { dx = s.vx; dz = s.vz; m = Math.hypot(dx, dz); }
+    if (m >= 0.1) { s.vx = dx / m * M.dive; s.vz = dz / m * M.dive; s.vy = Math.max(s.vy, M.diveUp); s.dv = true; s.g = false; s.dcd = Math.floor(M.diveCd * TICK); ev = 2; }
+  }
+  if (!s.g) { s.vy += M.grav * DT; if (s.vy < M.maxFall) s.vy = M.maxFall; }
+  return ev;
+}
+
+const R = 0.4;
+let world = { solids: [], movers: [], floorAt: () => true, gy: 0 };
+function groundAt(x, z, y) {
+  let best = world.floorAt(x, z) ? world.gy : null;
+  for (const b of world.solids) if (inXZ(b, x, z) && b.top <= y + 0.35 && (best === null || b.top > best)) best = b.top;
+  return best;
+}
+function integrate(c) {
+  const s = c.s;
+  let nx = s.x + s.vx * DT, nz = s.z + s.vz * DT, ny = s.y + s.vy * DT;
+  for (const b of world.solids) {
+    if (s.y >= b.top - 0.08 || ny + 1.6 < b.y0) continue;
+    const cx = clamp(nx, b.x0, b.x1), cz = clamp(nz, b.z0, b.z1), dx = nx - cx, dz = nz - cz, d2 = dx * dx + dz * dz;
+    if (d2 >= R * R) continue;
+    if (d2 > 1e-8) {
+      const d = Math.sqrt(d2), ux = dx / d, uz = dz / d; nx = cx + ux * R; nz = cz + uz * R;
+      const vn = s.vx * ux + s.vz * uz; if (vn < 0) { s.vx -= vn * ux; s.vz -= vn * uz; }
+    } else {
+      const l = nx - b.x0, r = b.x1 - nx, k = nz - b.z0, f = b.z1 - nz, m = Math.min(l, r, k, f);
+      if (m === l) { nx = b.x0 - R; s.vx = Math.min(0, s.vx); } else if (m === r) { nx = b.x1 + R; s.vx = Math.max(0, s.vx); }
+      else if (m === k) { nz = b.z0 - R; s.vz = Math.min(0, s.vz); } else { nz = b.z1 + R; s.vz = Math.max(0, s.vz); }
+    }
+  }
+  const g = groundAt(nx, nz, s.y);
+  const wasAir = !s.g;
+  if (g !== null && s.vy <= 0 && ny <= g && s.y >= g - 0.5) { ny = g; s.vy = 0; s.g = true; if (wasAir) c.land = 1; } else s.g = false;
+  s.x = nx; s.y = ny; s.z = nz;
+}
+function teleport(c, p) { Object.assign(c.s, { x: p.x, y: p.y ?? world.gy, z: p.z, vx: 0, vy: 0, vz: 0, g: true, dv: false, rec: 0 }); c.px = c.s.x; c.py = c.s.y; c.pz = c.s.z; }
+function knock(c, vx, vy, vz, stun) { Object.assign(c.s, { vx, vy, vz, g: false, dv: false }); c.s.rec = Math.max(c.s.rec, Math.floor(stun * TICK)); }
+
+// ---- Layouts (same volumes as SchoolMapLayouts.cs) ----
+function gridSpawns(cx, z0) { const a = []; for (let i = 0; i < 12; i++) a.push({ x: cx + (i % 6 - 2.5) * 1.6, z: z0 + Math.floor(i / 6) * 1.6 }); return a; }
+
+// ---- Mode rules (ports of EscapeTheClassroomRules, TeacherIsComingRules, CrazyObstacleRaceRules) ----
+class Mode {
+  constructor(players, seed) { this.P = players; this.rnd = rng(seed); this.ev = []; this.done = false; this.t0 = 0; this.t = 0; }
+  emit(type, c, v) { this.ev.push({ type, c, v }); }
+  elapsed() { return this.t - this.t0; }
+  begin(t0) { this.t0 = t0; this.t = t0; this.P.forEach((c, i) => teleport(c, this.spawns[i % this.spawns.length])); }
+  remaining() { return Math.max(0, this.limit - this.elapsed() / TICK); }
+  place(list, tied) { list.forEach((s, i) => s.place = i > 0 && tied(list[i - 1], s) ? list[i - 1].place : i + 1); return list; }
+}
+const need = (n, f) => Math.max(1, Math.ceil(n * f - 1e-4));
+
+class Escape extends Mode {
+  constructor(P, seed) {
+    super(P, seed); this.id = 'escape'; this.limit = 150; this.kill = -8;
+    this.spawns = gridSpawns(0, 1);
+    this.cps = [20, 40, 62].map((z) => box(-8, -1, z, 8, 4, z + 3));
+    this.finish = box(-8, -1, 76, 8, 4, 82);
+    this.holes = [box(-8, -1, 30, 8, 1, 32.5), box(-8, -1, 52, 8, 1, 54.5)];
+    const solids = [box(-8.6, 0, -2.5, -8, 3, 82.5), box(8, 0, -2.5, 8.6, 3, 82.5), { ...box(-8.6, 0, -2.6, 8.6, 3, -2), hide: true }];
+    for (const [z, h] of [[9, 0.55], [14, 0.85], [26, 0.55], [35.5, 0.85], [46, 0.55], [58, 0.55], [70, 0.85]]) {
+      const gaps = [-6 + this.rnd() * 4, 1 + this.rnd() * 4];
+      let x = -8;
+      for (const g of gaps) { if (g - 1.3 > x) solids.push(box(x, 0, z, g - 1.3, h, z + 0.8)); x = g + 1.3; }
+      if (x < 8) solids.push(box(x, 0, z, 8, h, z + 0.8));
+    }
+    this.solids = solids;
+    this.movers = [{ z: 49, w: 1.4, ph: 0, sp: 2.1 }, { z: 66, w: 1.4, ph: 1.7, sp: 2.6 }];
+    this.next = new Map(); this.fin = new Map(); this.order = []; this.first = -1;
+    P.forEach((c) => this.next.set(c, 0));
+  }
+  floorAt(x, z) { if (x < -8 || x > 8 || z < -2 || z > 82) return false; for (const h of this.holes) if (inXZ(h, x, z)) return false; return true; }
+  moverX(m, t) { return Math.sin(t / TICK * m.sp + m.ph) * 6.2; }
+  tick(t) {
+    this.t = t;
+    for (const m of this.movers) {
+      const mx = this.moverX(m, t);
+      for (const c of this.P) {
+        const s = c.s; if (this.fin.has(c) || s.y > 0.95 || c.knockCd > t) continue;
+        if (Math.abs(s.x - mx) < m.w / 2 + R && Math.abs(s.z - m.z) < 0.4 + R) {
+          knock(c, Math.sign(s.x - mx || 1) * 4, 4, -6.5, 0.5); c.knockCd = t + TICK; this.emit('bonk', c);
+        }
+      }
+    }
+    for (const c of this.P) {
+      if (this.fin.has(c)) continue;
+      const s = c.s;
+      if (s.y < this.kill) { const n = this.next.get(c); teleport(c, n > 0 ? { ...ctr(this.cps[n - 1]), y: 0 } : this.spawns[this.P.indexOf(c)]); this.emit('respawn', c); continue; }
+      const n = this.next.get(c);
+      if (n < this.cps.length) { if (inBox(this.cps[n], s.x, s.y, s.z)) { this.next.set(c, n + 1); this.emit('checkpoint', c, n + 1); } }
+      else if (inBox(this.finish, s.x, s.y, s.z)) { this.fin.set(c, t); this.order.push(c); if (this.first < 0) this.first = t; this.emit('finish', c, this.order.length); }
+    }
+    const n = this.P.length;
+    if (this.order.length >= need(n, 0.75) || this.elapsed() >= this.limit * TICK || (this.first >= 0 && t - this.first >= 30 * TICK) || this.order.length === n) this.done = true;
+  }
+  target(c) { if (this.fin.has(c)) return null; const n = this.next.get(c); return n < this.cps.length ? ctr(this.cps[n]) : ctr(this.finish); }
+  hold() { return false; }
+  jumpHint() { return false; }
+  progress(c) { const n = this.next.get(c), tg = this.target(c) || ctr(this.finish); return (n + 0.99 / (1 + hd(c.s.x, c.s.z, tg.x, tg.z))) / (this.cps.length + 1); }
+  standings() {
+    const a = this.order.map((c) => ({ c, done: true, prog: 2 }));
+    const b = this.P.filter((c) => !this.fin.has(c)).map((c) => ({ c, done: false, prog: this.progress(c) })).sort((x, y) => y.prog - x.prog || (x.c.id < y.c.id ? -1 : 1));
+    return this.place(a.concat(b), (x, y) => !x.done && !y.done && x.prog === y.prog);
+  }
+  statusFor(c) { if (this.fin.has(c)) return 'Escaped!'; return 'Checkpoint ' + this.next.get(c) + ' / ' + this.cps.length; }
+}
+
+class Teacher extends Mode {
+  constructor(P, seed) {
+    super(P, seed); this.id = 'teacher'; this.limit = 150; this.kill = -8; const ox = 100; this.ox = ox;
+    this.spawns = gridSpawns(ox, 1);
+    this.pages = [[ox - 4, 14], [ox + 4, 22], [ox - 3, 31], [ox + 3, 38]].map(([x, z]) => zone(x, 0.5, z, 3, 3, 3));
+    this.hides = [];
+    for (const z of [10, 18, 26, 34, 42]) { this.hides.push(zone(ox - 6, 1, z, 2, 3, 2.5)); this.hides.push(zone(ox + 6, 1, z + 3, 2, 3, 2.5)); }
+    this.exit = box(ox - 7, -1, 46, ox + 7, 4, 52);
+    this.solids = [box(ox - 7.6, 0, -2.5, ox - 7, 3, 52.5), box(ox + 7, 0, -2.5, ox + 7.6, 3, 52.5), { ...box(ox - 7.6, 0, -2.6, ox + 7.6, 3, -2), hide: true }];
+    this.movers = []; this.need = 3;
+    this.got = new Map(); this.caught = new Map(); this.fin = new Map(); this.order = []; this.first = -1;
+    P.forEach((c) => { this.got.set(c, new Set()); this.caught.set(c, 0); });
+  }
+  floorAt(x, z) { return x >= this.ox - 7 && x <= this.ox + 7 && z >= -2 && z <= 52; }
+  begin(t0) { super.begin(t0); this.enter(0, t0); }
+  enter(p, t) {
+    this.phase = p;
+    const sec = p === 0 ? 2 + this.rnd() * 2.5 : p === 1 ? 1.2 : 2.5;
+    if (p === 2) this.watchStart = t;
+    this.phaseEnd = t + Math.ceil(sec * TICK - 1e-4);
+    this.emit('phase', null, p);
+  }
+  hidden(s) { return this.hides.some((h) => inBox(h, s.x, s.y, s.z)); }
+  tick(t) {
+    this.t = t;
+    if (t >= this.phaseEnd) this.enter((this.phase + 1) % 3, t);
+    const enforcing = this.phase === 2 && t - this.watchStart >= Math.ceil(0.35 * TICK);
+    this.P.forEach((c, i) => {
+      if (this.fin.has(c)) return;
+      const s = c.s;
+      if (s.y < this.kill) { teleport(c, this.spawns[i]); return; }
+      if (enforcing && !this.hidden(s) && Math.hypot(s.vx, s.vz) > 0.75) {
+        this.caught.set(c, this.caught.get(c) + 1); teleport(c, this.spawns[i]); this.emit('caught', c); return;
+      }
+      const got = this.got.get(c);
+      this.pages.forEach((z, k) => { if (!got.has(k) && inBox(z, s.x, s.y, s.z)) { got.add(k); this.emit('page', c, got.size); } });
+      if (got.size >= this.need && inBox(this.exit, s.x, s.y, s.z)) { this.fin.set(c, t); this.order.push(c); if (this.first < 0) this.first = t; this.emit('finish', c, this.order.length); }
+    });
+    const n = this.P.length;
+    if (this.order.length >= need(n, 0.75) || this.elapsed() >= this.limit * TICK || (this.first >= 0 && t - this.first >= 30 * TICK)) this.done = true;
+  }
+  target(c) {
+    if (this.fin.has(c)) return null;
+    const got = this.got.get(c);
+    if (got.size < this.need) { let best = null, bd = 1e9; this.pages.forEach((z, k) => { if (got.has(k)) return; const p = ctr(z), d = hd(c.s.x, c.s.z, p.x, p.z); if (d < bd) { bd = d; best = p; } }); return best; }
+    return ctr(this.exit);
+  }
+  hold(c) { return this.phase !== 0 && !this.hidden(c.s); }
+  jumpHint() { return false; }
+  standings() {
+    const a = this.order.map((c) => ({ c, done: true, prog: 2 }));
+    const ex = ctr(this.exit);
+    const b = this.P.filter((c) => !this.fin.has(c)).map((c) => ({ c, done: false, prog: this.got.get(c).size / this.need + 0.5 / (1 + hd(c.s.x, c.s.z, ex.x, ex.z)) }))
+      .sort((x, y) => y.prog - x.prog || this.caught.get(x.c) - this.caught.get(y.c) || (x.c.id < y.c.id ? -1 : 1));
+    return this.place(a.concat(b), (x, y) => !x.done && !y.done && x.prog === y.prog && this.caught.get(x.c) === this.caught.get(y.c));
+  }
+  statusFor(c) { if (this.fin.has(c)) return 'Out of the corridor!'; const g = this.got.get(c).size; return g < this.need ? 'Homework pages ' + g + ' / ' + this.need : 'All pages! Run to the exit'; }
+}
+
+class Survival extends Mode {
+  constructor(P, seed) {
+    super(P, seed); this.id = 'survival'; this.limit = 120; this.kill = -6;
+    this.o = { x: 192, z: -8 }; this.cols = 8; this.rows = 8; this.ts = 2;
+    this.tiles = new Array(64).fill(0); this.pend = []; this.elim = new Map();
+    this.spawns = []; for (let i = 0; i < 12; i++) { const c = 2 + (i % 4), r = 2 + Math.floor(i / 4); this.spawns.push({ x: 192 + (c + 0.5) * 2, z: -8 + (r + 0.5) * 2 }); }
+    this.solids = []; this.movers = []; this.diff = 0; this.ang = 0; this.prevAng = 0; this.cool = new Map();
+    this.minLeft = Math.max(2, Math.floor(64 * 0.12));
+    this.center = { x: 200, z: 0 }; this.len = Math.hypot(8, 8);
+  }
+  begin(t0) { super.begin(t0); this.nextDrop = t0 + 6 * TICK; }
+  idx(x, z) { const c = Math.floor((x - this.o.x) / this.ts), r = Math.floor((z - this.o.z) / this.ts); return c < 0 || r < 0 || c >= this.cols || r >= this.rows ? -1 : r * this.cols + c; }
+  tileCtr(i) { return { x: this.o.x + (i % this.cols + 0.5) * this.ts, z: this.o.z + (Math.floor(i / this.cols) + 0.5) * this.ts }; }
+  floorAt(x, z) { const i = this.idx(x, z); return i >= 0 && this.tiles[i] !== 2; }
+  get sweeping() { return this.diff >= 1; }
+  get speed() { return 1.0 + 0.15 * this.diff; }
+  alive() { return this.P.length - this.elim.size; }
+  tick(t) {
+    this.t = t;
+    const nd = Math.min(6, Math.floor(this.elapsed() / (15 * TICK)));
+    if (nd !== this.diff) { this.diff = nd; this.emit('difficulty', null, nd); }
+    for (let i = this.pend.length - 1; i >= 0; i--) if (this.pend[i][1] <= t) { this.tiles[this.pend[i][0]] = 2; this.emit('drop', null, this.pend[i][0]); this.pend.splice(i, 1); }
+    if (t >= this.nextDrop) {
+      const cand = []; this.tiles.forEach((v, i) => { if (v === 0) cand.push(i); });
+      const count = Math.min(2 + this.diff, cand.length - this.minLeft);
+      for (let n = 0; n < count && cand.length; n++) { const k = Math.floor(this.rnd() * cand.length), tile = cand.splice(k, 1)[0]; this.tiles[tile] = 1; this.pend.push([tile, t + Math.ceil(1.5 * TICK)]); }
+      const f = this.diff / 6; this.nextDrop = t + Math.ceil((3 + (0.9 - 3) * f) * TICK);
+    }
+    if (this.sweeping) {
+      this.prevAng = this.ang; const step = this.speed * DT; this.ang = (this.ang + step) % (Math.PI * 2);
+      for (const c of this.P) {
+        if (this.elim.has(c) || (this.cool.get(c) || 0) > t) continue;
+        const s = c.s; if (s.y > 0.45) continue;
+        const r = hd(s.x, s.z, this.center.x, this.center.z); if (r > this.len || r < 0.3) continue;
+        let pa = Math.atan2(s.z - this.center.z, s.x - this.center.x); let d = pa - this.prevAng; d = ((d % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if (d > step) continue;
+        const tx = -Math.sin(this.ang), tz = Math.cos(this.ang), ox = (s.x - this.center.x) / r, oz = (s.z - this.center.z) / r;
+        knock(c, (tx + 0.4 * ox) * 9, 3, (tz + 0.4 * oz) * 9, 0.6); this.cool.set(c, t + TICK); this.emit('bonk', c);
+      }
+    }
+    for (const c of this.P) if (!this.elim.has(c) && c.s.y < this.kill) { this.elim.set(c, t); this.emit('out', c, this.alive()); }
+    if (this.alive() <= need(this.P.length, 0.25) || this.elapsed() >= this.limit * TICK) this.done = true;
+  }
+  untilSweep(s) { let d = Math.atan2(s.z - this.center.z, s.x - this.center.x) - this.ang; return ((d % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); }
+  target(c) {
+    if (this.elim.has(c)) return null;
+    const here = this.idx(c.s.x, c.s.z);
+    if (here >= 0 && this.tiles[here] === 0) return this.tileCtr(here);
+    let best = null, bd = 1e9; this.tiles.forEach((v, i) => { if (v) return; const p = this.tileCtr(i), d = hd(c.s.x, c.s.z, p.x, p.z); if (d < bd) { bd = d; best = p; } });
+    return best;
+  }
+  hold() { return false; }
+  jumpHint(c) { return this.sweeping && !this.elim.has(c) && this.untilSweep(c.s) < this.speed * 0.25; }
+  standings() {
+    const a = this.P.map((c) => ({ c, done: !this.elim.has(c), prog: this.elim.has(c) ? this.elim.get(c) - this.t0 : 1e9 }))
+      .sort((x, y) => y.prog - x.prog || (x.c.id < y.c.id ? -1 : 1));
+    return this.place(a, (x, y) => x.prog === y.prog);
+  }
+  statusFor(c) { return this.elim.has(c) ? 'You fell! Watching the survivors' : 'Players left: ' + this.alive() + ' / ' + this.P.length; }
+}
+
+// ---- Bot brain (port of BotBrain) ----
+class Brain {
+  constructor(seed, p) { this.p = p; this.r = rng(seed); this.reset(); }
+  reset() { Object.assign(this, { hold: false, pend: false, sw: -1, has: false, t: null, pt: null, tsw: -1, lp: { x: 0, z: 0 }, lpt: 0, na: 0, nnt: 0, jh: false, hz: false, miss: false }); }
+  delay() { return this.p.react * (this.r() < this.p.late ? 2.5 : 1); }
+  think(c, tick, mode) {
+    const s = c.s;
+    const want = mode.hold(c);
+    if (want !== this.pend) { this.pend = want; this.sw = tick + Math.floor(this.delay() * TICK); }
+    if (this.sw >= 0 && tick >= this.sw) { this.hold = this.pend; this.sw = -1; }
+    if (this.hold) return { mx: 0, mz: 0, b: 0 };
+    const w = mode.target(c); if (!w) return { mx: 0, mz: 0, b: 0 };
+    if (!this.has || hd(w.x, w.z, this.pt.x, this.pt.z) > 0.5) { if (!this.has) { this.t = w; this.has = true; } this.pt = w; this.tsw = tick + Math.floor(this.delay() * TICK); }
+    if (this.tsw >= 0 && tick >= this.tsw) { this.t = this.pt; this.tsw = -1; }
+    const dx0 = this.t.x - s.x, dz0 = this.t.z - s.z, dist = Math.hypot(dx0, dz0);
+    const near = mode.jumpHint(c);
+    if (near && !this.hz) this.miss = this.r() < this.p.miss;
+    this.hz = near;
+    if (dist < 0.6) {
+      this.lp = { x: s.x, z: s.z }; this.lpt = tick;
+      const b = near && !this.miss && !this.jh ? 1 : 0; this.jh = b === 1; return { mx: 0, mz: 0, b };
+    }
+    if (tick >= this.nnt) { this.na = (this.r() * 2 - 1) * this.p.noise; this.nnt = tick + TICK / 2; }
+    const co = Math.cos(this.na), si = Math.sin(this.na), ux = dx0 / dist, uz = dz0 / dist;
+    const x = ux * co - uz * si, z = ux * si + uz * co;
+    let b = 0;
+    if (near && !this.miss) b |= 1;
+    if (s.g && groundAt(s.x + x * 0.8, s.z + z * 0.8, s.y) === null) b |= 1;
+    if (s.g) for (const o of world.solids) if (o.top < 1.15 && o.top > s.y + 0.2 && inXZ(o, s.x + x * 0.9, s.z + z * 0.9)) { b |= 1; break; }
+    if (hd(s.x, s.z, this.lp.x, this.lp.z) > 0.75) { this.lp = { x: s.x, z: s.z }; this.lpt = tick; }
+    else if (tick - this.lpt > TICK) { b |= 1; this.lpt = tick; }
+    if ((b & 1) && this.jh) b &= ~1;
+    this.jh = (b & 1) !== 0;
+    return { mx: x, mz: z, b };
+  }
+}
+
+// ---- Rendering ----
+const host = $('game');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const touchDevice = matchMedia('(pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, touchDevice ? 1.5 : 2));
+renderer.shadowMap.enabled = !touchDevice;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd8ff);
+scene.fog = new THREE.Fog(0x9fd8ff, 45, 110);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 300);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b7a5a, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 });
+scene.add(sun, sun.target);
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 75 : 60; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const matCache = new Map();
+const mat = (c) => { if (!matCache.has(c)) matCache.set(c, new THREE.MeshLambertMaterial({ color: c })); return matCache.get(c); };
+const geoBox = new THREE.BoxGeometry(1, 1, 1);
+function mesh(geo, color, x, y, z, sx = 1, sy = 1, sz = 1, shadow = true) {
+  const m = new THREE.Mesh(geo, typeof color === 'number' ? mat(color) : color);
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = shadow; m.receiveShadow = true; return m;
+}
+const boxMesh = (b, color) => mesh(geoBox, color, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
+function canvasTex(w, h, draw, rep) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+function board(text, w = 10, h = 3) {
+  const t = canvasTex(1024, 300, (g, W, H) => { g.fillStyle = '#24463d'; g.fillRect(0, 0, W, H); g.strokeStyle = '#8a6a3f'; g.lineWidth = 24; g.strokeRect(0, 0, W, H); g.fillStyle = '#eef3ea'; g.font = '800 96px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 6); });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }));
+}
+const planks = canvasTex(256, 256, (g, W, H) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#d9a865' : '#cf9b58'; g.fillRect(0, i * 32, W, 32); g.fillStyle = '#b98547'; g.fillRect(0, i * 32 + 30, W, 2); g.fillRect((i * 97) % W, i * 32, 2, 32); } }, [4, 20]);
+const checker = canvasTex(128, 128, (g) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#e9e4d6' : '#9fb3c8'; g.fillRect(i * 32, j * 32, 32, 32); } }, [7, 27]);
+
+let level = new THREE.Group(); scene.add(level);
+const dyn = {};
+function buildLevel(mode) {
+  scene.remove(level); level.traverse((o) => { if (o.geometry && o.geometry !== geoBox) o.geometry.dispose(); }); level = new THREE.Group(); scene.add(level);
+  for (const s of mode.solids) if (!s.hide) level.add(boxMesh(s, s.y1 > 2 ? 0xf4e7c8 : (s.top > 0.7 ? 0x2d5fa8 : 0x8a5a33)));
+  if (mode.id === 'escape') {
+    let z = -2; const segs = [];
+    for (const h of mode.holes) { segs.push([z, h.z0]); z = h.z1; } segs.push([z, 82]);
+    for (const [a, b] of segs) { const f = new THREE.Mesh(new THREE.BoxGeometry(16, 1, b - a), new THREE.MeshLambertMaterial({ map: planks })); f.position.set(0, -0.5, (a + b) / 2); f.receiveShadow = true; level.add(f); }
+    for (const h of mode.holes) level.add(mesh(geoBox, 0x1b1b22, 0, -3, (h.z0 + h.z1) / 2, 16, 0.2, h.z1 - h.z0, false));
+    mode.cps.forEach((c, i) => {
+      level.add(mesh(geoBox, 0xffd23f, 0, 0.02, c.z0 + 1.5, 16, 0.04, 3, false));
+      for (const x of [-7.9, 7.9]) level.add(mesh(geoBox, 0xffd23f, x, 2.8, c.z0 + 1.5, 0.3, 5.6, 0.3));
+      const b = board('Checkpoint ' + (i + 1), 5, 1); b.position.set(0, 5.2, c.z0 + 1.5); b.rotation.y = Math.PI; level.add(b);
+    });
+    level.add(mesh(geoBox, 0x52c27a, 0, 0.02, 79, 16, 0.04, 6, false));
+    const exit = board('EXIT', 6, 1.8); exit.position.set(0, 4.2, 81.9); exit.rotation.y = Math.PI; level.add(exit);
+    const bb = board('Escape the Classroom!', 12, 3); bb.position.set(0, 1.9, -1.95); level.add(bb);
+    dyn.movers = mode.movers.map((m) => { const g = new THREE.Group(); g.add(mesh(geoBox, 0xff6f91, 0, 0.45, 0, m.w, 0.9, 0.8)); g.add(mesh(geoBox, 0xffffff, 0, 0.95, 0, m.w * 0.9, 0.12, 0.6)); level.add(g); return g; });
+  } else if (mode.id === 'teacher') {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(14, 1, 54), new THREE.MeshLambertMaterial({ map: checker })); f.position.set(mode.ox, -0.5, 25); f.receiveShadow = true; level.add(f);
+    for (const h of mode.hides) { level.add(mesh(geoBox, 0x2d5fa8, (h.x0 + h.x1) / 2, 0.02, (h.z0 + h.z1) / 2, 2, 0.04, 2.5, false)); const side = h.x0 < mode.ox ? -1 : 1; level.add(mesh(geoBox, 0x3e7bd6, mode.ox + side * 6.75, 1.1, (h.z0 + h.z1) / 2, 0.5, 2.2, 2.4)); }
+    level.add(mesh(geoBox, 0x52c27a, mode.ox, 0.02, 49, 14, 0.04, 6, false));
+    const bb = board('Silence please', 10, 2.6); bb.position.set(mode.ox, 2.2, 52.4); bb.rotation.y = Math.PI; level.add(bb);
+    dyn.pages = mode.pages.map((p) => { const m = mesh(new THREE.PlaneGeometry(0.8, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, emissive: 0x444422 }), (p.x0 + p.x1) / 2, 1.2, (p.z0 + p.z1) / 2); level.add(m); return m; });
+    const t = new THREE.Group();
+    t.add(mesh(new THREE.CylinderGeometry(0.75, 0.9, 2.2, 12), 0x5b3b8c, 0, 1.1, 0));
+    t.add(mesh(new THREE.SphereGeometry(0.55, 16, 12), 0xc08a62, 0, 2.6, 0));
+    t.add(mesh(new THREE.SphereGeometry(0.58, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0x9a9a9a, 0, 2.7, 0));
+    dyn.eyes = [-0.2, 0.2].map((x) => { const e = mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }), x, 2.65, 0.5, 1, 1, 1, false); t.add(e); return e; });
+    t.add(mesh(geoBox, 0x222222, 0, 2.62, 0.52, 0.7, 0.06, 0.05, false));
+    t.position.set(mode.ox, 0, 50.5); level.add(t); dyn.teacher = t;
+  } else {
+    dyn.tiles = mode.tiles.map((_, i) => { const p = mode.tileCtr(i), r = Math.floor(i / 8); const m = mesh(geoBox, (i % 8 + r) % 2 ? 0xe8b86a : 0xf3cf8a, p.x, -0.25, p.z, 1.92, 0.5, 1.92); level.add(m); return m; });
+    const pit = canvasTex(64, 64, (g) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = ['#ff6f91', '#2d5fa8', '#ffd23f', '#2ec4a6'][(i * 3 + j * 5) % 4]; g.fillRect(i * 8, j * 8, 8, 8); } }, [6, 6]);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ map: pit })); p.rotation.x = -Math.PI / 2; p.position.set(200, -7, 0); level.add(p);
+    const br = new THREE.Group();
+    const L = mode.len; br.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, L, 8), 0x8a5a33, L / 2, 0.25, 0).rotateZ(Math.PI / 2));
+    br.add(mesh(geoBox, 0xffd23f, L - 0.4, 0.2, 0, 0.8, 0.35, 1.2));
+    br.add(mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.6, 12), 0xff6f91, 0, 0.3, 0));
+    br.position.set(200, 0, 0); br.visible = false; level.add(br); dyn.broom = br;
+    const bb = board('Gym: do not fall in the pit', 12, 2.4); bb.position.set(200, 3, 9.5); bb.rotation.y = Math.PI; level.add(bb);
+  }
+}
+
+function makeChar(def, id, name, bot, profile) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  body.add(mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.8, 12), def.shirt, 0, 0.75, 0));
+  body.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.38, 8), 0x2b3550, -0.15, 0.2, 0));
+  body.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.38, 8), 0x2b3550, 0.15, 0.2, 0));
+  body.add(mesh(new THREE.SphereGeometry(0.34, 14, 10), def.skin, 0, 1.45, 0));
+  body.add(mesh(new THREE.SphereGeometry(0.36, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2.1), def.hair, 0, 1.5, -0.02));
+  for (const x of [-0.12, 0.12]) body.add(mesh(new THREE.SphereGeometry(0.05, 6, 5), 0x111111, x, 1.5, 0.31, 1, 1, 1, false));
+  body.add(mesh(geoBox, 0x6b4a2f, 0, 0.85, -0.38, 0.45, 0.5, 0.2));
+  const c = { id, name, def, bot, profile, g, body, s: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: true, dv: false, tsg: 0, dcd: 0, rec: 0, pb: 0 }, px: 0, py: 0, pz: 0, yaw: 0, land: 0, squash: 0, points: 0, rounds: [], knockCd: 0 };
+  scene.add(g); return c;
+}
+function markPlayer(c) { const m = mesh(new THREE.ConeGeometry(0.22, 0.4, 10), new THREE.MeshBasicMaterial({ color: 0xffd23f }), 0, 2.35, 0, 1, 1, 1, false); m.rotation.x = Math.PI; c.g.add(m); c.marker = m; }
+
+// ---- Audio (tiny synth; starts only after a click) ----
+let ac = null, muted = false;
+function sfx(kind) {
+  if (!ac || muted) return;
+  const spec = { jump: [520, 760, 0.12, 'square', 0.05], dive: [300, 160, 0.15, 'sawtooth', 0.05], cp: [660, 990, 0.25, 'triangle', 0.1], caught: [220, 110, 0.4, 'sawtooth', 0.09], step: [90, 70, 0.12, 'sine', 0.25], beep: [440, 440, 0.15, 'square', 0.06], go: [880, 880, 0.3, 'square', 0.07], drop: [180, 60, 0.25, 'triangle', 0.05], bonk: [150, 90, 0.18, 'square', 0.07], win: [523, 1046, 0.5, 'triangle', 0.1] }[kind];
+  if (!spec) return;
+  const [f0, f1, dur, type, vol] = spec, t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+
+// ---- Input ----
+const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 }; let tJump = false, tDive = false;
+addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); keys.add(e.code); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const stickEl = $('stick'), knob = $('knob');
+host.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || stick.id !== null || e.clientX > innerWidth * 0.55) return; stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stickEl.style.display = 'block'; stickEl.style.left = (e.clientX - 65) + 'px'; stickEl.style.top = (e.clientY - 65) + 'px'; });
+addEventListener('pointermove', (e) => { if (e.pointerId !== stick.id) return; let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const m = Math.hypot(dx, dy), r = 60; if (m > r) { dx = dx / m * r; dy = dy / m * r; } stick.x = dx / r; stick.y = dy / r; knob.style.transform = `translate(${dx}px,${dy}px)`; });
+const endStick = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; stickEl.style.display = 'none'; knob.style.transform = ''; };
+addEventListener('pointerup', endStick); addEventListener('pointercancel', endStick);
+for (const [id, set] of [['bJump', (v) => tJump = v], ['bDive', (v) => tDive = v]]) { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); set(true); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => set(false)); }
+function humanInput() {
+  let x = 0, z = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) z += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) z -= 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) x += 1; if (keys.has('KeyD') || keys.has('ArrowRight')) x -= 1;
+  x += -stick.x; z += -stick.y;
+  const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; }
+  const b = (keys.has('Space') || tJump ? 1 : 0) | (keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('KeyK') || tDive ? 2 : 0);
+  return { mx: x, mz: z, b };
+}
+
+// ---- Match flow (port of MatchSession: countdown -> round -> round results, x3 -> match results) ----
+let G = null, pick = 0;
+const ui = { mode: $('mode'), timer: $('timer'), status: $('status'), rank: $('rank'), banner: $('banner'), toast: $('toast'), big: $('big') };
+let toastT = 0;
+function toast(text, color = '#fffdf5', secs = 1.2) { ui.toast.textContent = text; ui.toast.style.color = color; ui.toast.classList.add('on'); toastT = secs; }
+const ord = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+
+function startMatch(spectate) {
+  for (const c of G?.P || []) scene.remove(c.g);
+  const seed = (Math.random() * 2 ** 32) >>> 0, r = rng(seed), P = [];
+  const names = BOT_NAMES.slice().sort(() => r() - 0.5);
+  let me = null;
+  if (!spectate) { me = makeChar(CHARS[pick], 'you', 'You', false); markPlayer(me); P.push(me); }
+  while (P.length < 12) {
+    const k = r(), prof = k < 0.35 ? 'easy' : k < 0.85 ? 'normal' : 'hard';
+    const def = { ...CHARS[Math.floor(r() * 5)] }; def.shirt = [0x2d5fa8, 0xff6f91, 0xffd23f, 0x2ec4a6, 0x8e5bd6, 0xf28c28, 0x52c27a][Math.floor(r() * 7)];
+    const c = makeChar(def, 'bot-' + String(P.length).padStart(2, '0'), names[P.length % names.length], true, prof);
+    c.brain = new Brain((seed ^ (P.length * 2654435761)) >>> 0, PROFILES[prof]); P.push(c);
+  }
+  G = { seed, P, me, spectate, round: -1, tick: 0, phase: 'countdown', end: 0, mode: null, acc: 0, follow: me || P[0] };
+  $('menu').classList.remove('on'); $('results').classList.remove('on');
+  for (const id of ['status', 'rank']) ui[id].style.display = spectate ? 'none' : 'block';
+  $('touch').style.display = touchDevice && !spectate ? 'block' : 'none';
+  $('mute').style.display = 'block';
+  nextRound();
+}
+function nextRound() {
+  G.round++;
+  const Cls = { escape: Escape, teacher: Teacher, survival: Survival }[MODES[G.round]];
+  const m = new Cls(G.P, (G.seed + G.round * 7919) >>> 0);
+  G.mode = m; world = { solids: m.solids, movers: m.movers, floorAt: (x, z) => m.floorAt(x, z), gy: 0 };
+  buildLevel(m); m.begin(G.tick + 3 * TICK);
+  for (const c of G.P) { c.brain?.reset(); c.g.visible = true; }
+  G.phase = 'countdown'; G.end = G.tick + 3 * TICK; G.lastBeep = 4;
+  ui.mode.textContent = 'Round ' + (G.round + 1) + ' of 3 · ' + MODE_NAME[m.id];
+  ui.banner.style.display = 'none';
+  G.follow = G.me || G.P[0];
+}
+function step() {
+  G.tick++;
+  const m = G.mode;
+  if (G.phase === 'countdown') {
+    const left = Math.ceil((G.end - G.tick) / TICK);
+    if (left !== G.lastBeep) { G.lastBeep = left; if (left > 0) sfx('beep'); }
+    if (G.tick >= G.end) { G.phase = 'play'; sfx('go'); ui.big.textContent = 'GO!'; ui.big.style.display = 'block'; setTimeout(() => ui.big.style.display = 'none', 700); }
+    else { ui.big.textContent = left; ui.big.style.display = 'block'; }
+    for (const c of G.P) { c.px = c.s.x; c.py = c.s.y; c.pz = c.s.z; }
+    return;
+  }
+  if (G.phase === 'play') {
+    for (const c of G.P) {
+      c.px = c.s.x; c.py = c.s.y; c.pz = c.s.z;
+      const out = (m.fin && m.fin.has(c)) || (m.elim && m.elim.has(c));
+      if (out && m.id !== 'survival') { applyInput(c.s, { mx: 0, mz: 0, b: 0 }); integrate(c); continue; }
+      if (out) continue;
+      const inp = c.bot ? c.brain.think(c, G.tick, m) : humanInput();
+      const ev = applyInput(c.s, inp); integrate(c);
+      if (c === G.follow && ev === 1) sfx('jump'); if (c === G.follow && ev === 2) sfx('dive');
+    }
+    m.tick(G.tick);
+    for (const e of m.ev.splice(0)) handleEvent(e);
+    if (m.done) endRound();
+  } else if (G.phase === 'roundResults' && G.tick >= G.end) {
+    $('results').classList.remove('on');
+    if (G.round < 2) nextRound(); else finalResults();
+  }
+}
+function handleEvent(e) {
+  const mine = e.c && e.c === G.follow;
+  if (e.type === 'phase') {
+    const [t, bg, fg] = [['Teacher is writing on the board: move!', '#52c27a', '#10261c'], ['Footsteps! Freeze or hide!', '#ffd23f', '#1d2433'], ['Teacher is watching!', '#ff6f91', '#1d2433']][e.v];
+    Object.assign(ui.banner.style, { display: 'block', background: bg, color: fg }); ui.banner.textContent = t;
+    if (e.v === 1) sfx('step'); if (e.v === 2) sfx('caught');
+  } else if (e.type === 'difficulty') { if (e.v === 1) { toast('The janitor\'s broom! Jump it!', '#ffd23f', 1.8); dyn.broom.visible = true; } }
+  else if (e.type === 'drop') sfx('drop');
+  if (!mine) return;
+  if (e.type === 'checkpoint') { toast('Checkpoint ' + e.v + '!', '#ffd23f'); sfx('cp'); }
+  else if (e.type === 'finish') { toast('Finished ' + ord(e.v) + '!', '#52c27a', 2); sfx('win'); }
+  else if (e.type === 'caught') { toast('Caught! Back to your seat', '#ff6f91', 1.6); sfx('caught'); }
+  else if (e.type === 'page') { toast('Homework page ' + e.v + '!', '#fffdf5'); sfx('cp'); }
+  else if (e.type === 'respawn') toast('Oops! Try again', '#fffdf5');
+  else if (e.type === 'bonk') { toast('Bonk!', '#ff6f91', 0.7); sfx('bonk'); }
+  else if (e.type === 'out') { toast('Out! ' + ord(e.v + 1) + ' place', '#ff6f91', 2); sfx('caught'); }
+}
+function endRound() {
+  const st = G.mode.standings();
+  for (const s of st) { s.c.rounds.push(s.place); s.c.points += POINTS[Math.min(s.place, 12) - 1]; }
+  G.phase = 'roundResults'; G.end = G.tick + 6 * TICK; ui.banner.style.display = 'none';
+  const rows = st.slice(0, 12).map((s) => `<tr class="${s.c === G.me ? 'me' : ''}"><td class="n">${s.place}</td><td><span class="dot" style="background:#${s.c.def.shirt.toString(16).padStart(6, '0')}"></span>${esc(s.c.name)}${s.c.bot ? '' : ' (you)'}</td><td>${s.done ? (G.mode.id === 'survival' ? 'Survived' : 'Finished') : '—'}</td><td class="n">+${POINTS[Math.min(s.place, 12) - 1]}</td><td class="n">${s.c.points}</td></tr>`).join('');
+  const mine = G.me ? st.find((s) => s.c === G.me) : null;
+  $('rescard').innerHTML = `<h2>${esc(MODE_NAME[G.mode.id])}: round ${G.round + 1} results</h2><p class="sub">${mine ? 'You placed ' + ord(mine.place) + '. ' : ''}${G.round < 2 ? 'Next round starts in a few seconds…' : 'Final results coming up…'}</p><table><thead><tr><th class="n">#</th><th>Player</th><th>Result</th><th class="n">Round</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('results').classList.add('on');
+}
+function reward(place, pts, n) { const won = place === 1, f = n >= 8 ? 1 : 0.75; return { xp: Math.round((50 + 5 * pts + (won ? 50 : 0)) * f), coins: Math.round((20 + 2 * pts + (won ? 30 : 0)) * f) }; }
+function finalResults() {
+  const sum = (c) => c.rounds.reduce((a, b) => a + b, 0);
+  const list = G.P.slice().sort((a, b) => b.points - a.points || sum(a) - sum(b) || (a.id < b.id ? -1 : 1));
+  list.forEach((c, i) => c.place = i > 0 && list[i - 1].points === c.points && sum(list[i - 1]) === sum(c) ? list[i - 1].place : i + 1);
+  G.phase = 'final';
+  const pod = [list[1], list[0], list[2]].map((c, i) => `<div style="height:${[70, 100, 55][i]}px"><span class="dot" style="background:#${c.def.shirt.toString(16).padStart(6, '0')}"></span>${esc(c.name)}<small>${ord(c.place)} · ${c.points} pts</small></div>`).join('');
+  const rows = list.map((c) => `<tr class="${c === G.me ? 'me' : ''}"><td class="n">${c.place}</td><td>${esc(c.name)}${c.bot ? ' <small>(bot)</small>' : ' (you)'}</td><td class="n">${c.rounds.join(' · ')}</td><td class="n">${c.points}</td></tr>`).join('');
+  let rw = '';
+  if (G.me) { const r = reward(G.me.place, G.me.points, 12); rw = `<p class="rw">You finished <b>${ord(G.me.place)}</b> with ${G.me.points} points. In the full game the server would grant about <b>${r.xp} XP</b> and <b>${r.coins} coins</b> for this match.</p>`; if (G.me.place === 1) sfx('win'); }
+  $('rescard').innerHTML = `<h2>${G.me && G.me.place === 1 ? 'You are the Last Bench Legend!' : 'Match results'}</h2><div class="pod">${pod}</div>${rw}<table><thead><tr><th class="n">#</th><th>Player</th><th class="n">Round places</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table><div class="row"><button class="btn yel" id="again" type="button">Play again</button><button class="btn alt" id="tomenu" type="button">Change character</button></div>`;
+  $('results').classList.add('on');
+  $('again').onclick = () => startMatch(G.spectate);
+  $('tomenu').onclick = () => { $('results').classList.remove('on'); $('menu').classList.add('on'); };
+  $('touch').style.display = 'none';
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+// ---- Frame loop: fixed 30 Hz simulation, interpolated rendering ----
+let last = performance.now(), hudT = 0, speed = 1;
+const camPos = new THREE.Vector3(0, 8, -10), look = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (G && G.phase !== 'final') { G.acc += dt * speed; let n = 0; while (G.acc >= DT && n++ < 8 * speed) { G.acc -= DT; step(); } }
+  const a = G ? clamp(G.acc / DT, 0, 1) : 0;
+  if (G) {
+    const m = G.mode;
+    if (m.id === 'survival' && G.follow && m.elim.has(G.follow)) { const alive = G.P.find((c) => !m.elim.has(c)); if (alive) G.follow = alive; }
+    for (const c of G.P) {
+      const x = c.px + (c.s.x - c.px) * a, y = c.py + (c.s.y - c.py) * a, z = c.pz + (c.s.z - c.pz) * a;
+      c.g.position.set(x, y, z);
+      const sp = Math.hypot(c.s.vx, c.s.vz);
+      if (sp > 0.4) { const ty = Math.atan2(c.s.vx, c.s.vz); let d = ty - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * Math.min(1, dt * 12); }
+      c.g.rotation.y = c.yaw;
+      if (c.land) { c.squash = 1; c.land = 0; }
+      c.squash = Math.max(0, c.squash - dt * 6);
+      const run = c.s.g ? Math.sin(now / 70) * Math.min(1, sp / 6) : 0;
+      c.body.rotation.x = c.s.dv ? 1.2 : run * 0.08;
+      c.body.scale.set(1 + c.squash * 0.15, 1 - c.squash * 0.2 + (c.s.g ? Math.abs(run) * 0.04 : 0), 1 + c.squash * 0.15);
+      c.g.visible = c.s.y > -9 && !(m.elim && m.elim.has(c));
+    }
+    if (m.id === 'escape' && dyn.movers) dyn.movers.forEach((g, i) => g.position.set(m.moverX(m.movers[i], G.tick + a), 0, m.movers[i].z));
+    if (m.id === 'teacher' && dyn.teacher) {
+      const target = m.phase === 0 ? 0 : m.phase === 1 ? Math.PI / 2 : Math.PI;
+      dyn.teacher.rotation.y += (target - dyn.teacher.rotation.y) * Math.min(1, dt * 8);
+      dyn.eyes.forEach((e) => e.material.color.setHex(m.phase === 2 ? 0xff2244 : 0x111111));
+      dyn.pages.forEach((p, k) => { p.rotation.y = now / 600 + k; p.visible = !(G.follow && m.got.get(G.follow)?.has(k)); });
+    }
+    if (m.id === 'survival' && dyn.tiles) {
+      dyn.tiles.forEach((t, i) => {
+        const v = m.tiles[i], p = m.tileCtr(i);
+        if (v === 1) { t.material = mat(0xff6f91); t.position.set(p.x + Math.sin(now / 25 + i) * 0.05, -0.25, p.z); }
+        else if (v === 2) { t.position.y -= dt * 12; t.visible = t.position.y > -12; }
+      });
+      if (dyn.broom) dyn.broom.rotation.y = -(m.ang + (m.sweeping ? m.speed * DT * a : 0));
+    }
+    // Camera follows behind (+z is "forward" for every course).
+    const f = G.follow || G.P[0];
+    const off = m.id === 'survival' ? [0, 13, -12] : [0, 6.5, -8.5];
+    const tgt = new THREE.Vector3(f.g.position.x, Math.max(f.g.position.y, m.id === 'survival' ? 0 : -1), f.g.position.z);
+    if (m.id === 'survival') { tgt.x = (tgt.x + 200) / 2; tgt.z = (tgt.z + 0) / 2; }
+    camPos.lerp(new THREE.Vector3(tgt.x + off[0], tgt.y + off[1], tgt.z + off[2]), Math.min(1, dt * 5));
+    camera.position.copy(camPos); look.lerp(new THREE.Vector3(tgt.x, tgt.y + 1, tgt.z + 4), Math.min(1, dt * 8)); camera.lookAt(look);
+    sun.position.set(tgt.x + 10, 25, tgt.z - 8); sun.target.position.copy(tgt);
+    hudT -= dt;
+    if (hudT <= 0 && G.phase !== 'final') {
+      hudT = 0.25;
+      const rem = Math.ceil(G.phase === 'countdown' ? m.limit : m.remaining());
+      ui.timer.textContent = Math.floor(rem / 60) + ':' + String(rem % 60).padStart(2, '0');
+      if (G.me) {
+        ui.status.textContent = m.statusFor(G.me) + (m.id === 'teacher' && m.hidden(G.me.s) ? ' · Hidden' : '');
+        const st = m.standings(), mine = st.find((s) => s.c === G.me);
+        ui.rank.textContent = ord(mine.place) + ' of ' + st.length + ' · ' + G.me.points + ' pts';
+      } else { const st = m.standings(); G.follow = st[0].c; ui.mode.textContent = 'Watching bots · ' + MODE_NAME[m.id] + ' · leader: ' + st[0].c.name; }
+    }
+  } else {
+    const t = now / 4000; camera.position.set(Math.sin(t) * 18, 9, Math.cos(t) * 18 + 30); camera.lookAt(0, 0, 30);
+  }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) ui.toast.classList.remove('on'); }
+  renderer.render(scene, camera);
+}
+
+// ---- Menu ----
+const svgChar = (c) => { const h = (n) => '#' + n.toString(16).padStart(6, '0'); return `<svg viewBox="0 0 60 70" aria-hidden="true"><ellipse cx="30" cy="66" rx="16" ry="3" fill="#0002"/><rect x="18" y="32" width="24" height="26" rx="10" fill="${h(c.shirt)}"/><rect x="21" y="56" width="7" height="10" rx="3" fill="#2b3550"/><rect x="32" y="56" width="7" height="10" rx="3" fill="#2b3550"/><circle cx="30" cy="22" r="12" fill="${h(c.skin)}"/><path d="M18 21a12 12 0 0 1 24 0q-12-6-24 0z" fill="${h(c.hair)}"/><circle cx="26" cy="23" r="1.6" fill="#111"/><circle cx="34" cy="23" r="1.6" fill="#111"/></svg>`; };
+$('chars').innerHTML = CHARS.map((c, i) => `<button class="ch${i === 0 ? ' sel' : ''}" type="button" data-i="${i}" aria-pressed="${i === 0}">${svgChar(c)}<b>${c.name}</b><small>${c.tag}</small></button>`).join('');
+$('chars').addEventListener('click', (e) => { const b = e.target.closest('.ch'); if (!b) return; pick = +b.dataset.i; for (const x of document.querySelectorAll('.ch')) { x.classList.toggle('sel', x === b); x.setAttribute('aria-pressed', x === b); } });
+function initAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch (e) { ac = null; } }
+$('play').onclick = () => { initAudio(); startMatch(false); };
+$('watch').onclick = () => { initAudio(); startMatch(true); };
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', muted); };
+
+// Idle backdrop: the classroom with bots wandering behind the menu.
+buildLevel(new Escape([], 1));
+window.__lblReady = true;
+$('load').remove();
+window.__lbl = { start: startMatch, get G() { return G; }, setSpeed: (s) => speed = s };
+if (location.hash === '#watch') startMatch(true);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

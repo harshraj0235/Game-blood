@@ -21,6 +21,11 @@ What exists and is verified:
 
 See [ROADMAP.md](ROADMAP.md) for per-phase status and what is blocked.
 
+**Playable browser demo:** `demo/web/index.html` is a single-page three.js prototype of all three modes
+against 11 bots (keyboard and touch). It is a JavaScript port of the core rules for quick play-testing and
+sharing, not the Unity game: no online play, accounts or final art. Open it from a local web server, or use
+the published preview link.
+
 ## Repository map
 
 | Path | What |
