@@ -1,0 +1,14 @@
+{
+    "name": "LastBench.Client",
+    "rootNamespace": "LastBench.Client",
+    "references": ["LastBench.Core"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

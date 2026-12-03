@@ -1,7 +1,7 @@
 using System;
 using LastBench.Core.Determinism;
-using LastBench.Core.Input;
 using LastBench.Core.Geometry;
+using LastBench.Core.Input;
 using LastBench.Core.Modes;
 
 namespace LastBench.Core.Bots

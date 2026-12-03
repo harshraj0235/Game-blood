@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Gameplay core (.NET build, format, tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Format check
+        run: dotnet format game/dotnet/LastBench.sln --verify-no-changes
+      - name: Build (warnings are errors)
+        run: dotnet build game/dotnet/LastBench.sln -c Release
+      - name: Test
+        run: dotnet test game/dotnet/LastBench.sln -c Release --no-build --logger "trx;LogFileName=core.trx"
+
+  backend:
+    name: Nakama runtime (typecheck, unit, live integration)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend/nakama
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Generate throwaway secrets for the CI stack
+        run: |
+          for k in POSTGRES_PASSWORD NAKAMA_SERVER_KEY NAKAMA_HTTP_KEY NAKAMA_SESSION_KEY NAKAMA_REFRESH_KEY \
+                   NAKAMA_CONSOLE_PASSWORD NAKAMA_CONSOLE_SIGNING_KEY JOIN_TICKET_KEY MATCH_RESULT_KEY ANALYTICS_SALT; do
+            echo "$k=$(openssl rand -hex 32)" >> .env
+          done
+      - name: Start Postgres + Nakama
+        run: docker compose up -d --wait --wait-timeout 180
+      - name: Integration tests
+        run: |
+          set -a; . ./.env; set +a
+          NAKAMA_URL=http://127.0.0.1:7350 npm run test:integration
+      - name: Nakama logs on failure
+        if: failure()
+        run: docker compose logs nakama | tail -200
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
+
+  # Unity compile/test/build jobs are added once the Unity project exists and a license is configured
+  # (see BUILD_AND_RELEASE.md, "CI for Unity"). They need UNITY_LICENSE / UNITY_EMAIL / UNITY_PASSWORD secrets.

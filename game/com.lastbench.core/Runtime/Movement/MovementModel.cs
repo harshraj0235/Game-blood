@@ -1,6 +1,6 @@
 using LastBench.Core.Config;
-using LastBench.Core.Input;
 using LastBench.Core.Geometry;
+using LastBench.Core.Input;
 
 namespace LastBench.Core.Movement
 {
