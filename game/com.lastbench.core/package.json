@@ -1,0 +1,8 @@
+{
+  "name": "com.lastbench.core",
+  "version": "0.1.0",
+  "displayName": "Last Bench Legends Core",
+  "description": "Engine-agnostic, server-authoritative gameplay rules for Last Bench Legends: match flow, game modes, bots, input sanitising, movement model and join tickets. No UnityEngine references, so the same code runs in the client, the dedicated server and the .NET test suite.",
+  "unity": "6000.0",
+  "author": { "name": "Last Bench Legends team" }
+}
