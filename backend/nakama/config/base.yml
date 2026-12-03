@@ -1,0 +1,19 @@
+# Non-secret Nakama settings shared by every environment. Secrets (server key, http key, session keys,
+# console credentials, runtime signing keys) are injected at launch from the environment / secret manager
+# and are never committed. See BACKEND.md.
+name: lbl
+logger:
+  level: INFO
+  format: json
+runtime:
+  js_entrypoint: index.js
+session:
+  token_expiry_sec: 3600
+  refresh_token_expiry_sec: 2592000
+socket:
+  max_message_size_bytes: 4096
+  max_request_size_bytes: 65536
+  outgoing_queue_size: 64
+matchmaker:
+  interval_sec: 5
+  max_intervals: 4   # after ~20 s the matchmaker accepts fewer than 12; the game server fills bots

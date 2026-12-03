@@ -1,0 +1,7 @@
+logger:
+  level: WARN
+runtime:
+  env:
+    - "LBL_ENVIRONMENT=production"
+    - "GAME_SERVER_FLEET_MODE=fleet"    # fails closed until a fleet allocator is implemented and reviewed
+    - "GAME_SERVER_REGION=asia-south1"

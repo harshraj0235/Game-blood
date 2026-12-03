@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": ["es5"],
+    "module": "none",
+    "outFile": "./build/index.js",
+    "typeRoots": ["./node_modules"],
+    "types": ["nakama-runtime"],
+    "strict": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": false,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "removeComments": false
+  },
+  "files": [
+    "src/constants.ts",
+    "src/util.ts",
+    "src/economy.ts",
+    "src/names.ts",
+    "src/catalog.ts",
+    "src/profile.ts",
+    "src/shop.ts",
+    "src/tickets.ts",
+    "src/allocator.ts",
+    "src/matchmaking.ts",
+    "src/rooms.ts",
+    "src/results.ts",
+    "src/moderation.ts",
+    "src/analytics.ts",
+    "src/leaderboards.ts",
+    "src/main.ts"
+  ]
+}

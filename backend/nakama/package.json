@@ -1,0 +1,16 @@
+{
+  "name": "last-bench-legends-nakama",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nakama TypeScript runtime for Last Bench Legends: profiles, progression, cosmetics, rooms, matchmaking assignments, signed results, moderation.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/unit.test.mjs",
+    "test:integration": "npm run build && node --test --test-concurrency=1 test/integration.test.mjs"
+  },
+  "devDependencies": {
+    "nakama-runtime": "github:heroiclabs/nakama-common#v1.49.0",
+    "typescript": "5.9.3"
+  }
+}
